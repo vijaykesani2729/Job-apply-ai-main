@@ -14,7 +14,6 @@ import sys
 import logging
 from pathlib import Path
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
@@ -33,85 +32,28 @@ def main():
 
     # Web command
     web_parser = subparsers.add_parser("web", help="Start the web interface")
-    web_parser.add_argument(
-        "--host",
-        default="localhost",
-        help="Host to bind to (default: localhost)"
-    )
-    web_parser.add_argument(
-        "--port",
-        type=int,
-        default=5000,
-        help="Port to bind to (default: 5000)"
-    )
-    web_parser.add_argument(
-        "--debug",
-        action="store_true",
-        help="Run in debug mode"
-    )
+    web_parser.add_argument("--host", default="localhost", help="Host to bind to")
+    web_parser.add_argument("--port", type=int, default=5000, help="Port to bind to")
+    web_parser.add_argument("--debug", action="store_true", help="Run in debug mode")
 
     # Scrape command
     scrape_parser = subparsers.add_parser("scrape", help="Scrape job listings")
-    scrape_parser.add_argument(
-        "--keyword",
-        required=True,
-        help="Job title or keyword to search for"
-    )
-    scrape_parser.add_argument(
-        "--location",
-        default="Remote",
-        help="Location to search in (default: Remote)"
-    )
-    scrape_parser.add_argument(
-        "--max-jobs",
-        type=int,
-        default=10,
-        help="Maximum number of jobs to scrape (default: 10)"
-    )
-    scrape_parser.add_argument(
-        "--output-file",
-        help="Path to save the jobs Excel file"
-    )
+    scrape_parser.add_argument("--keyword", required=True, help="Job title or keyword")
+    scrape_parser.add_argument("--location", default="Remote", help="Location to search")
+    scrape_parser.add_argument("--max-jobs", type=int, default=10, help="Max jobs to scrape")
+    scrape_parser.add_argument("--output-file", help="Path to save Excel file")
 
     # Batch command
-    batch_parser = subparsers.add_parser(
-        "batch",
-        help="Generate tailored CVs for multiple jobs"
-    )
-    batch_parser.add_argument(
-        "--cv",
-        required=True,
-        help="Path to CV template (.docx)"
-    )
-    batch_parser.add_argument(
-        "--jobs-file",
-        required=True,
-        help="Path to jobs Excel file"
-    )
-    batch_parser.add_argument(
-        "--output-dir",
-        help="Directory to save tailored CVs"
-    )
+    batch_parser = subparsers.add_parser("batch", help="Generate tailored CVs")
+    batch_parser.add_argument("--cv", required=True, help="Path to CV template")
+    batch_parser.add_argument("--jobs-file", required=True, help="Path to jobs Excel file")
+    batch_parser.add_argument("--output-dir", help="Directory to save CVs")
 
     # Tailor command
-    tailor_parser = subparsers.add_parser(
-        "tailor",
-        help="Generate a tailored CV for a single job"
-    )
-    tailor_parser.add_argument(
-        "--cv",
-        required=True,
-        help="Path to CV template (.docx)"
-    )
-    tailor_parser.add_argument(
-        "--job",
-        required=True,
-        help="Path to job description file (.txt)"
-    )
-    tailor_parser.add_argument(
-        "--output",
-        help="Path to save the tailored CV"
-    )
+    tailor_parser = subparsers.add_parser("tailor", help="Tailor single CV")
+    tailor_parser.add_argument("--cv", required=True, help="Path to CV template")
+    tailor_parser.add_argument("--job", required=True, help="Path to job description file")
+    tailor_parser.add_argument("--output", help="Path to save tailored CV")
 
     args = parser.parse_args()
 
@@ -136,7 +78,6 @@ def main():
 
 
 def cmd_web(args):
-    """Start the web interface."""
     try:
         from job_apply_ai.ui.app import create_app
         app = create_app()
@@ -149,7 +90,6 @@ def cmd_web(args):
 
 
 def cmd_scrape(args):
-    """Scrape job listings."""
     try:
         from job_apply_ai.scraper.linkedin import LinkedInScraper
         from job_apply_ai.utils.helpers import ensure_directory_exists
@@ -159,9 +99,7 @@ def cmd_scrape(args):
 
         scraper = LinkedInScraper(headless=True)
         jobs = scraper.scrape_job_listings(
-            args.keyword,
-            args.location,
-            max_jobs=args.max_jobs
+            args.keyword, args.location, max_jobs=args.max_jobs
         )
 
         if not jobs:
@@ -170,7 +108,6 @@ def cmd_scrape(args):
 
         logger.info(f"Found {len(jobs)} jobs")
 
-        # Determine output file
         if args.output_file:
             output_file = args.output_file
         else:
@@ -188,11 +125,9 @@ def cmd_scrape(args):
 
 
 def cmd_batch(args):
-    """Generate tailored CVs for multiple jobs."""
     try:
         from job_apply_ai.cv_modifier.cv_analyzer import batch_process_jobs
         from job_apply_ai.utils.helpers import ensure_directory_exists
-        from pathlib import Path
 
         if not Path(args.cv).exists():
             logger.error(f"CV template not found: {args.cv}")
@@ -224,10 +159,8 @@ def cmd_batch(args):
 
 
 def cmd_tailor(args):
-    """Generate a tailored CV for a single job."""
     try:
         from job_apply_ai.cv_modifier.cv_analyzer import CVAnalyzer
-        from pathlib import Path
 
         if not Path(args.cv).exists():
             logger.error(f"CV template not found: {args.cv}")
@@ -237,7 +170,6 @@ def cmd_tailor(args):
             logger.error(f"Job description file not found: {args.job}")
             return 1
 
-        # Read job description
         with open(args.job, "r", encoding="utf-8") as f:
             job_description = f.read()
 

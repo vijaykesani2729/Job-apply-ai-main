@@ -15,14 +15,7 @@ logger = logging.getLogger(__name__)
 
 
 def ensure_directory_exists(directory_path: str) -> bool:
-    """Ensure a directory exists, creating it if necessary.
-
-    Args:
-        directory_path: Path to the directory.
-
-    Returns:
-        True if directory exists or was created, False otherwise.
-    """
+    """Ensure a directory exists, creating it if necessary."""
     try:
         Path(directory_path).mkdir(parents=True, exist_ok=True)
         logger.debug(f"Directory ensured: {directory_path}")
@@ -33,15 +26,7 @@ def ensure_directory_exists(directory_path: str) -> bool:
 
 
 def validate_file_path(file_path: str, required_extension: str = None) -> bool:
-    """Validate that a file exists and has the correct extension.
-
-    Args:
-        file_path: Path to the file.
-        required_extension: Required file extension (e.g., '.docx').
-
-    Returns:
-        True if file is valid, False otherwise.
-    """
+    """Validate that a file exists and has the correct extension."""
     try:
         path = Path(file_path)
         if not path.exists():
@@ -50,8 +35,7 @@ def validate_file_path(file_path: str, required_extension: str = None) -> bool:
 
         if required_extension and not str(path).endswith(required_extension):
             logger.error(
-                f"File has wrong extension. Expected {required_extension}, "
-                f"got {path.suffix}"
+                f"File has wrong extension. Expected {required_extension}, got {path.suffix}"
             )
             return False
 
@@ -62,33 +46,21 @@ def validate_file_path(file_path: str, required_extension: str = None) -> bool:
 
 
 def get_output_directory() -> str:
-    """Get the output directory for storing results.
-
-    Returns:
-        Path to the output directory.
-    """
+    """Get the output directory for storing results."""
     output_dir = Path.cwd() / "job_apply_ai" / "outputs"
     ensure_directory_exists(str(output_dir))
     return str(output_dir)
 
 
 def get_jobs_output_directory() -> str:
-    """Get the directory for storing job listings.
-
-    Returns:
-        Path to the jobs output directory.
-    """
+    """Get the directory for storing job listings."""
     jobs_dir = Path.cwd() / "job_apply_ai" / "outputs" / "jobs"
     ensure_directory_exists(str(jobs_dir))
     return str(jobs_dir)
 
 
 def get_cvs_output_directory() -> str:
-    """Get the directory for storing generated CVs.
-
-    Returns:
-        Path to the CVs output directory.
-    """
+    """Get the directory for storing generated CVs."""
     cvs_dir = Path.cwd() / "job_apply_ai" / "outputs" / "cvs"
     ensure_directory_exists(str(cvs_dir))
     return str(cvs_dir)

@@ -58,8 +58,7 @@ class LinkedInScraper:
             options.add_argument("--no-sandbox")
             options.add_argument("--disable-dev-shm-usage")
             options.add_argument(
-                "user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36"
+                "user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
             )
 
             self.driver = uc.Chrome(options=options)
@@ -143,7 +142,7 @@ class LinkedInScraper:
     def fetch_job_description(
         self,
         job_url: str
-    ) -> tuple[str, str, str]:
+    ) -> tuple:
         """Fetch the full job description for a job posting.
 
         Args:

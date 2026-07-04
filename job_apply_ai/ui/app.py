@@ -29,53 +29,37 @@ MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
 
 
 def create_app():
-    """Create and configure the Flask application.
-
-    Returns:
-        Configured Flask application instance.
-    """
+    """Create and configure the Flask application."""
     app = Flask(
         __name__,
         template_folder=Path(__file__).parent / "templates",
         static_folder=Path(__file__).parent / "static",
     )
 
-    # Configure app
     app.config["MAX_CONTENT_LENGTH"] = MAX_FILE_SIZE
     app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
     app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "dev-key-change-in-production")
 
-    # Create upload folder
     ensure_directory_exists(UPLOAD_FOLDER)
 
-    # Register routes
     @app.route("/")
     def index():
-        """Home page."""
         return jsonify({"message": "Job Application AI Agent API", "version": "0.1.0"})
 
     @app.route("/api/search-jobs", methods=["POST"])
     def search_jobs():
-        """Search for job listings."""
         try:
             data = request.get_json()
             keyword = data.get("keyword", "Software Engineer")
             location = data.get("location", "Remote")
             max_jobs = int(data.get("max_jobs", 10))
 
-            logger.info(
-                f"Searching for {keyword} jobs in {location}"
-            )
+            logger.info(f"Searching for {keyword} jobs in {location}")
 
             scraper = LinkedInScraper(headless=True)
-            jobs = scraper.scrape_job_listings(
-                keyword,
-                location,
-                max_jobs=max_jobs
-            )
+            jobs = scraper.scrape_job_listings(keyword, location, max_jobs=max_jobs)
 
             if jobs:
-                # Save to Excel
                 jobs_dir = get_jobs_output_directory()
                 from datetime import datetime
                 today = datetime.today().strftime("%Y-%m-%d")
@@ -90,14 +74,10 @@ def create_app():
 
         except Exception as e:
             logger.error(f"Error searching jobs: {e}")
-            return jsonify({
-                "success": False,
-                "error": str(e)
-            }), 400
+            return jsonify({"success": False, "error": str(e)}), 400
 
     @app.route("/api/upload-cv", methods=["POST"])
     def upload_cv():
-        """Upload a CV template."""
         try:
             if "cv" not in request.files:
                 return jsonify({"error": "No file provided"}), 400
@@ -126,7 +106,6 @@ def create_app():
 
     @app.route("/api/tailor-cv", methods=["POST"])
     def tailor_cv():
-        """Tailor a single CV for a job."""
         try:
             data = request.get_json()
             cv_path = data.get("cv_path")
@@ -141,24 +120,10 @@ def create_app():
             output_dir = get_cvs_output_directory()
             output_path = Path(output_dir) / f"CV_{company}_{job_title}.docx"
 
-            # Extract CV content
             cv_content = analyzer.extract_cv_content(cv_path)
-
-            # Tailor CV
-            tailored = analyzer.tailor_cv(
-                cv_content,
-                job_description,
-                company,
-                job_title
-            )
-
-            # Create tailored CV
+            tailored = analyzer.tailor_cv(cv_content, job_description, company, job_title)
             cv_file = analyzer.create_tailored_cv(
-                cv_path,
-                tailored,
-                company,
-                job_title,
-                str(output_path)
+                cv_path, tailored, company, job_title, str(output_path)
             )
 
             return jsonify({
@@ -173,7 +138,6 @@ def create_app():
 
     @app.route("/api/batch-tailor", methods=["POST"])
     def batch_tailor():
-        """Tailor multiple CVs in batch."""
         try:
             data = request.get_json()
             jobs_file = data.get("jobs_file")
@@ -183,11 +147,7 @@ def create_app():
                 return jsonify({"error": "Missing required fields"}), 400
 
             output_dir = get_cvs_output_directory()
-            generated_cvs = batch_process_jobs(
-                jobs_file,
-                cv_path,
-                output_dir
-            )
+            generated_cvs = batch_process_jobs(jobs_file, cv_path, output_dir)
 
             return jsonify({
                 "success": True,
@@ -201,7 +161,6 @@ def create_app():
 
     @app.route("/api/download/<path:filename>", methods=["GET"])
     def download_file(filename):
-        """Download a generated file."""
         try:
             filepath = Path(get_cvs_output_directory()) / filename
             if filepath.exists():
@@ -214,12 +173,10 @@ def create_app():
 
     @app.errorhandler(404)
     def not_found(error):
-        """Handle 404 errors."""
         return jsonify({"error": "Not found"}), 404
 
     @app.errorhandler(500)
     def internal_error(error):
-        """Handle 500 errors."""
         logger.error(f"Internal server error: {error}")
         return jsonify({"error": "Internal server error"}), 500
 
@@ -227,14 +184,6 @@ def create_app():
 
 
 def allowed_file(filename):
-    """Check if file extension is allowed.
-
-    Args:
-        filename: Name of the file.
-
-    Returns:
-        True if file extension is allowed.
-    """
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
 

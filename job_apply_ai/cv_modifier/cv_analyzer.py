@@ -44,33 +44,14 @@ class CVAnalyzer:
             openai.api_key = self.api_key
 
         self.skills_keywords = {
-            "Python",
-            "JavaScript",
-            "Java",
-            "C++",
-            "SQL",
-            "Django",
-            "Flask",
-            "React",
-            "Node.js",
-            "AWS",
-            "Docker",
-            "Kubernetes",
-            "Git",
-            "Agile",
-            "Machine Learning",
-            "Deep Learning",
+            "Python", "JavaScript", "Java", "C++", "SQL",
+            "Django", "Flask", "React", "Node.js",
+            "AWS", "Docker", "Kubernetes", "Git",
+            "Agile", "Machine Learning", "Deep Learning",
         }
 
     def extract_skills_from_text(self, text: str) -> List[str]:
-        """Extract skills from text using spaCy and keyword matching.
-
-        Args:
-            text: Text to analyze (job description or CV).
-
-        Returns:
-            List of extracted skills.
-        """
+        """Extract skills from text using spaCy and keyword matching."""
         skills = []
         text_lower = text.lower()
 
@@ -80,23 +61,19 @@ class CVAnalyzer:
                 skills.append(skill)
 
         # NER-based extraction
-        doc = self.nlp(text)
-        for ent in doc.ents:
-            if ent.label_ in ["ORG", "PRODUCT"]:
-                if len(ent.text) > 2:  # Filter out very short matches
-                    skills.append(ent.text)
+        try:
+            doc = self.nlp(text)
+            for ent in doc.ents:
+                if ent.label_ in ["ORG", "PRODUCT"]:
+                    if len(ent.text) > 2:
+                        skills.append(ent.text)
+        except Exception as e:
+            logger.warning(f"Error in NER extraction: {e}")
 
-        return list(set(skills))  # Remove duplicates
+        return list(set(skills))
 
     def extract_cv_content(self, cv_path: str) -> Dict[str, str]:
-        """Extract content from a CV document.
-
-        Args:
-            cv_path: Path to the CV file (.docx).
-
-        Returns:
-            Dictionary with sections and their content.
-        """
+        """Extract content from a CV document."""
         try:
             doc = Document(cv_path)
             content = {
@@ -113,7 +90,6 @@ class CVAnalyzer:
 
                 content["full_text"] += text + "\n"
 
-                # Detect section headers
                 if self._is_section_header(text):
                     current_section = text.lower()
                     content["sections"][current_section] = ""
@@ -128,23 +104,10 @@ class CVAnalyzer:
             return {"sections": {}, "full_text": "", "skills_section": ""}
 
     def _is_section_header(self, text: str) -> bool:
-        """Check if text is a section header.
-
-        Args:
-            text: Text to check.
-
-        Returns:
-            True if text appears to be a section header.
-        """
+        """Check if text is a section header."""
         common_headers = {
-            "skills",
-            "technical skills",
-            "core competencies",
-            "expertise",
-            "experience",
-            "education",
-            "summary",
-            "about",
+            "skills", "technical skills", "core competencies",
+            "expertise", "experience", "education", "summary", "about",
         }
         return text.lower() in common_headers or len(text.split()) <= 3
 
@@ -155,40 +118,21 @@ class CVAnalyzer:
         company_name: str,
         job_title: str
     ) -> Dict[str, str]:
-        """Tailor CV content to match job description.
-
-        Args:
-            cv_content: Extracted CV content.
-            job_description: Full job description.
-            company_name: Name of the company.
-            job_title: Job title.
-
-        Returns:
-            Dictionary with tailored CV content.
-        """
+        """Tailor CV content to match job description."""
         try:
-            # Extract skills from job description
             job_skills = self.extract_skills_from_text(job_description)
-            cv_text = cv_content.get("full_text", "")
 
             if not job_skills:
                 logger.warning("No skills extracted from job description")
                 return cv_content
 
-            # Use OpenAI to tailor if API key is available
             if self.api_key:
                 return self._tailor_with_ai(
-                    cv_content,
-                    job_description,
-                    job_skills,
-                    company_name,
-                    job_title
+                    cv_content, job_description, job_skills,
+                    company_name, job_title
                 )
             else:
-                return self._tailor_with_matching(
-                    cv_content,
-                    job_skills
-                )
+                return self._tailor_with_matching(cv_content, job_skills)
 
         except Exception as e:
             logger.error(f"Error tailoring CV: {e}")
@@ -199,27 +143,14 @@ class CVAnalyzer:
         cv_content: Dict[str, str],
         job_skills: List[str]
     ) -> Dict[str, str]:
-        """Tailor CV using keyword matching.
-
-        Args:
-            cv_content: Extracted CV content.
-            job_skills: List of skills from job description.
-
-        Returns:
-            Tailored CV content.
-        """
+        """Tailor CV using keyword matching."""
         tailored = cv_content.copy()
         cv_skills = self.extract_skills_from_text(
             cv_content.get("full_text", "")
         )
 
-        # Find matching skills
         matching_skills = set(cv_skills) & set(job_skills)
-        if matching_skills:
-            tailored["matched_skills"] = list(matching_skills)
-        else:
-            tailored["matched_skills"] = []
-
+        tailored["matched_skills"] = list(matching_skills) if matching_skills else []
         return tailored
 
     def _tailor_with_ai(
@@ -230,18 +161,7 @@ class CVAnalyzer:
         company_name: str,
         job_title: str
     ) -> Dict[str, str]:
-        """Tailor CV using OpenAI API.
-
-        Args:
-            cv_content: Extracted CV content.
-            job_description: Full job description.
-            job_skills: List of skills from job description.
-            company_name: Name of the company.
-            job_title: Job title.
-
-        Returns:
-            Tailored CV content.
-        """
+        """Tailor CV using OpenAI API."""
         try:
             prompt = f"""
             Based on the following job description for {job_title} at {company_name},
@@ -262,8 +182,7 @@ class CVAnalyzer:
             response = openai.ChatCompletion.create(
                 model="gpt-3.5-turbo",
                 messages=[
-                    {"role": "system",
-                     "content": "You are a professional CV advisor."},
+                    {"role": "system", "content": "You are a professional CV advisor."},
                     {"role": "user", "content": prompt}
                 ],
                 max_tokens=500,
@@ -273,7 +192,6 @@ class CVAnalyzer:
             tailored = cv_content.copy()
             tailored["ai_suggestions"] = response["choices"][0]["message"]["content"]
             tailored["matched_skills"] = job_skills
-
             return tailored
 
         except Exception as e:
@@ -288,32 +206,17 @@ class CVAnalyzer:
         job_title: str,
         output_path: Optional[str] = None
     ) -> str:
-        """Create a tailored CV document.
-
-        Args:
-            cv_path: Path to the original CV template.
-            tailored_content: Tailored content from tailor_cv.
-            company_name: Name of the company.
-            job_title: Job title.
-            output_path: Path to save the tailored CV.
-
-        Returns:
-            Path to the created CV file.
-        """
+        """Create a tailored CV document."""
         try:
-            # Load original CV
             doc = Document(cv_path)
 
-            # Update skills section if matched skills available
             if tailored_content.get("matched_skills"):
                 for para in doc.paragraphs:
                     if "skill" in para.text.lower():
-                        # Add matched skills
                         for skill in tailored_content["matched_skills"]:
                             new_para = para.insert_paragraph_before(f"• {skill}")
                             break
 
-            # Generate output filename
             if not output_path:
                 today = datetime.today().strftime("%Y-%m-%d")
                 clean_company = re.sub(r"[^a-zA-Z0-9]", "_", company_name)
@@ -335,38 +238,21 @@ class CVAnalyzer:
         job_description: str,
         output_path: Optional[str] = None
     ) -> str:
-        """Tailor a single CV for a given job description.
-
-        Args:
-            cv_template_path: Path to CV template.
-            job_description: Job description text.
-            output_path: Path to save the tailored CV.
-
-        Returns:
-            Path to the tailored CV.
-        """
+        """Tailor a single CV for a given job description."""
         try:
-            # Extract CV content
             cv_content = self.extract_cv_content(cv_template_path)
 
-            # Tailor CV
             tailored = self.tailor_cv(
-                cv_content,
-                job_description,
-                company_name="Company",
-                job_title="Job Title"
+                cv_content, job_description,
+                company_name="Company", job_title="Job Title"
             )
 
-            # Create tailored CV
             if not output_path:
                 output_path = f"CV_tailored_{datetime.now().strftime('%Y%m%d_%H%M%S')}.docx"
 
             return self.create_tailored_cv(
-                cv_template_path,
-                tailored,
-                "Company",
-                "Job Title",
-                output_path
+                cv_template_path, tailored,
+                "Company", "Job Title", output_path
             )
 
         except Exception as e:
@@ -379,18 +265,8 @@ def batch_process_jobs(
     cv_template_path: str,
     output_dir: str
 ) -> List[str]:
-    """Generate tailored CVs for multiple jobs in batch.
-
-    Args:
-        jobs_excel_path: Path to Excel file with job listings.
-        cv_template_path: Path to CV template.
-        output_dir: Directory to save tailored CVs.
-
-    Returns:
-        List of paths to generated CV files.
-    """
+    """Generate tailored CVs for multiple jobs in batch."""
     try:
-        # Read jobs from Excel
         df = pd.read_excel(jobs_excel_path)
         analyzer = CVAnalyzer()
         generated_cvs = []
@@ -402,47 +278,26 @@ def batch_process_jobs(
                 description = row.get("description", "")
 
                 if not description:
-                    logger.warning(
-                        f"No description for {title} at {company}, skipping..."
-                    )
+                    logger.warning(f"No description for {title} at {company}")
                     continue
 
-                logger.info(
-                    f"Processing job {idx + 1}/{len(df)}: {title} at {company}"
-                )
+                logger.info(f"Processing {idx + 1}/{len(df)}: {title} at {company}")
 
-                # Extract CV content
                 cv_content = analyzer.extract_cv_content(cv_template_path)
+                tailored = analyzer.tailor_cv(cv_content, description, company, title)
 
-                # Tailor CV
-                tailored = analyzer.tailor_cv(
-                    cv_content,
-                    description,
-                    company,
-                    title
-                )
-
-                # Create tailored CV
                 output_path = Path(output_dir) / f"CV_{idx}_{company}_{title}.docx"
                 cv_path = analyzer.create_tailored_cv(
-                    cv_template_path,
-                    tailored,
-                    company,
-                    title,
-                    str(output_path)
+                    cv_template_path, tailored, company, title, str(output_path)
                 )
 
                 generated_cvs.append(cv_path)
 
             except Exception as e:
-                logger.error(
-                    f"Error processing job {title} at {company}: {e}"
-                )
+                logger.error(f"Error processing {title} at {company}: {e}")
                 continue
 
-        logger.info(
-            f"Batch processing complete. Generated {len(generated_cvs)} CVs"
-        )
+        logger.info(f"Batch complete. Generated {len(generated_cvs)} CVs")
         return generated_cvs
 
     except Exception as e:
